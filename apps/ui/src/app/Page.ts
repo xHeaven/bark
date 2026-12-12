@@ -154,13 +154,15 @@ const BackdropLayer = (h: H, backdrop: Backdrop) => {
  * active profile's, and fades the next one's in over it as a swipe brings it in. All of them as solid as
  * the window's opacity, so the desktop shows through where the window can show it.
  */
-export const Backdrops = (h: H, browser: BrowserState | null) =>
+export const Backdrops = (h: H, browser: BrowserState | null, activeOnly = false) =>
 	h.div
 		.class("backdrops")
 		.attr("aria-hidden", "true")
 		.style({ "--window-opacity": shownWindowOpacity(browser).toFixed(2) })
 		.children(
-			browser === null
-				? BackdropLayer(h, shownTheme(browser).backdrop)
-				: browser.profiles.map((profile) => BackdropLayer(h, profileBackdrop(browser, profile))),
+			activeOnly
+				? h.div.class("backdrop")
+				: browser === null
+					? BackdropLayer(h, shownTheme(browser).backdrop)
+					: browser.profiles.map((profile) => BackdropLayer(h, profileBackdrop(browser, profile))),
 		)

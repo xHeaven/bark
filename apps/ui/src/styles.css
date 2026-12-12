@@ -287,6 +287,8 @@ ul {
 }
 
 .app {
+	--page-left: var(--sidebar-width);
+	--page-right: 8px;
 	/* The top bar's colours with no page colour known (`barStyle` in `top-bar.ts` sets a page's). */
 	--bar: light-dark(#fff, #1c1c1e);
 	--bar-text: var(--text);
@@ -306,22 +308,20 @@ ul {
  * With the top bar on, the bar and the page read as one floating card: this sits behind both, at the same
  * 8px inset and 10px round corners, and casts the hairline and soft shadow onto the theme around them.
  */
-.app:not(.address-in-sidebar):not(.address-unified)::before {
+.app:not(.sidebar-panel):not(.address-in-sidebar):not(.address-unified)::before {
 	content: "";
 	position: fixed;
 	top: 8px;
-	right: 8px;
+	right: var(--page-right);
 	bottom: 8px;
-	left: var(--sidebar-width);
+	left: var(--page-left);
 	border-radius: 10px;
 	corner-shape: round;
 	box-shadow: var(--page-shadow);
 	pointer-events: none;
-	transition: left 260ms cubic-bezier(0.32, 0.72, 0, 1);
-}
-
-.app.sidebar-hidden:not(.address-in-sidebar):not(.address-unified)::before {
-	left: 8px;
+	transition:
+		left 260ms cubic-bezier(0.32, 0.72, 0, 1),
+		right 260ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .app.resizing:not(.address-in-sidebar):not(.address-unified)::before {
@@ -393,7 +393,51 @@ ul {
 	opacity: 0;
 }
 
-/* The sidebar's right edge: drag it to resize, double-click it for the default width. */
+.app.sidebar-right {
+	flex-direction: row-reverse;
+	--page-left: 8px;
+	--page-right: var(--sidebar-width);
+}
+
+.app.sidebar-hidden {
+	--page-left: 8px;
+	--page-right: 8px;
+}
+
+.app.sidebar-right.sidebar-hidden .sidebar {
+	transform: translateX(calc(100% + 8px));
+}
+
+.app.sidebar-right .sidebar-edge {
+	left: auto;
+	right: calc(var(--sidebar-width) - 6px);
+}
+
+/* The host moves the whole panel. Its transparent outer strip remains a hover target at rest. */
+.app.sidebar-panel {
+	opacity: 0;
+	transition: opacity 180ms ease-out;
+	background: var(--backdrop-solid);
+}
+
+.app.sidebar-panel.revealed {
+	opacity: 1;
+}
+
+.sidebar-panel:not(.revealed) .titlebar,
+.sidebar-panel .sidebar {
+	-webkit-app-region: no-drag;
+}
+
+.sidebar-panel .sidebar {
+	box-shadow: inset -1px 0 var(--hover);
+}
+
+.sidebar-panel.sidebar-right .sidebar {
+	box-shadow: inset 1px 0 var(--hover);
+}
+
+/* The sidebar's inner edge: drag it to resize, double-click it for the default width. */
 .sidebar-edge {
 	position: fixed;
 	top: 0;
@@ -605,7 +649,7 @@ ul {
  * not padding: the sidebar comes after the bar and is a drag region, and Windows takes the later one, so
  * a sidebar reaching under the bar would make the bar's buttons above it (the app menus) drag the window.
  */
-.app.address-unified .sidebar {
+.app.address-unified:not(.sidebar-panel) .sidebar {
 	margin-top: 36px;
 }
 
@@ -635,8 +679,8 @@ ul {
 .top-bar {
 	position: fixed;
 	top: 8px;
-	left: var(--sidebar-width);
-	right: 8px;
+	left: var(--page-left);
+	right: var(--page-right);
 	z-index: 1;
 	display: flex;
 	align-items: center;
@@ -652,13 +696,13 @@ ul {
 	-webkit-app-region: drag;
 	transition:
 		left 260ms cubic-bezier(0.32, 0.72, 0, 1),
+		right 260ms cubic-bezier(0.32, 0.72, 0, 1),
 		padding-left 260ms cubic-bezier(0.32, 0.72, 0, 1),
 		background-color 200ms,
 		color 200ms;
 }
 
 .app.sidebar-hidden .top-bar {
-	left: 8px;
 	padding-left: 68px;
 }
 
@@ -2097,16 +2141,14 @@ ul {
 	/* Over the foot of the top bar, which reaches under the page's corners: a waking page's snapshot shows whole. */
 	z-index: 2;
 	top: var(--page-top);
-	right: 8px;
+	right: var(--page-right);
 	bottom: 8px;
-	left: var(--sidebar-width);
+	left: var(--page-left);
 	display: flex;
 	pointer-events: none;
-	transition: left 260ms cubic-bezier(0.32, 0.72, 0, 1);
-}
-
-.app.sidebar-hidden .split-panes {
-	left: 8px;
+	transition:
+		left 260ms cubic-bezier(0.32, 0.72, 0, 1),
+		right 260ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 .app.resizing .split-panes {
@@ -2288,9 +2330,9 @@ ul {
 .empty-page {
 	position: fixed;
 	top: var(--page-top);
-	right: 8px;
+	right: var(--page-right);
 	bottom: 8px;
-	left: var(--sidebar-width);
+	left: var(--page-left);
 	z-index: 1;
 	display: grid;
 	place-items: center;
@@ -2299,11 +2341,9 @@ ul {
 	background: var(--bar);
 	color: var(--bar-text);
 	color-scheme: var(--bar-scheme);
-	transition: left 260ms cubic-bezier(0.32, 0.72, 0, 1);
-}
-
-.app.sidebar-hidden .empty-page {
-	left: 8px;
+	transition:
+		left 260ms cubic-bezier(0.32, 0.72, 0, 1),
+		right 260ms cubic-bezier(0.32, 0.72, 0, 1);
 }
 
 /* With no page-coloured top bar over it, it is a card of its own, rounded all round and framed on the theme. */
@@ -2681,6 +2721,10 @@ html[data-view="overlay"] body {
 .palette-row.highlighted kbd {
 	background: var(--card);
 	color: var(--text);
+}
+
+.app.sidebar-right .icon-sidebar {
+	transform: scaleX(-1);
 }
 
 .icon-sidebar {
@@ -3890,7 +3934,7 @@ button.site-row:active:not(:disabled) .site-row-icon {
 	top: var(--page-top);
 	right: var(--page-inset);
 	bottom: var(--page-inset);
-	left: var(--page-left);
+	left: var(--page-side);
 	overflow: hidden;
 	border-radius: 10px;
 	corner-shape: round;
@@ -3968,7 +4012,7 @@ button.site-row:active:not(:disabled) .site-row-icon {
 
 .te-popover {
 	position: fixed;
-	left: calc(var(--page-left) + 14px);
+	left: calc(var(--page-side) + 14px);
 	bottom: calc(var(--page-inset) + 8px);
 	display: flex;
 	flex-direction: column;
@@ -3983,6 +4027,17 @@ button.site-row:active:not(:disabled) .site-row-icon {
 	overflow-y: auto;
 	transform-origin: 20% 100%;
 	animation: te-in 220ms cubic-bezier(0.2, 0.9, 0.3, 1.15);
+}
+
+.te-layer.sidebar-right .te-page-blank {
+	left: var(--page-inset);
+	right: var(--page-side);
+}
+
+.te-layer.sidebar-right .te-popover {
+	left: auto;
+	right: calc(var(--page-side) + 14px);
+	transform-origin: 80% 100%;
 }
 
 @keyframes te-in {
@@ -5920,6 +5975,12 @@ button.arc-card:disabled:active {
 		opacity: 0;
 		transform: translateY(6px) scale(0.94);
 	}
+}
+
+.dl-layer.sidebar-right .dl-card {
+	left: auto;
+	right: 8px;
+	transform-origin: calc(100% - var(--sidebar-width) + 14px) calc(100% + 22px);
 }
 
 .dl-card.big {
@@ -10557,7 +10618,7 @@ button.arc-card:disabled:active {
 }
 
 .settings-range-value {
-	min-width: 5ch;
+	min-width: 7ch;
 	text-align: right;
 }
 
@@ -10752,6 +10813,10 @@ button.arc-card:disabled:active {
 	box-shadow: inset 0 0 0 1px var(--divider);
 	transition: box-shadow 140ms ease-out;
 	pointer-events: none;
+}
+
+.settings-window.sidebar-right {
+	transform: scaleX(-1);
 }
 
 .settings-segment:hover .settings-window {

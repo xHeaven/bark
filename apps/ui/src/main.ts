@@ -6,7 +6,7 @@ import "./styles.css"
 const root = document.getElementById("app")
 if (root === null) throw new Error("index.html has no #app element")
 
-// Each window loads just its own entry point. The shell sets the query for an overlay, Little Arc
+// Each window loads just its own entry point. The shell sets the query for an overlay, floating sidebar, Little Arc
 // toolbar, or detached mod command. The main window loads without a view parameter.
 const search = new URLSearchParams(location.search)
 const view = search.get("view")
@@ -34,7 +34,7 @@ const mount = Effect.gen(function* () {
 		)
 	}
 	const { App } = yield* Effect.promise(() => import("./App.ts"))
-	return yield* Layer.launch(BrowserHost.mount(App, {}, root))
+	return yield* Layer.launch(BrowserHost.mount(App, { floating: view === "sidebar" }, root))
 })
 
 Effect.runFork(mount)

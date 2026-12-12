@@ -3,6 +3,7 @@ import { PEEK_HEADER_HEIGHT } from "@bark/protocol"
 import {
 	cubicBezier,
 	findBounds,
+	floatingBounds,
 	littleArcGrowth,
 	littleArcPageBounds,
 	peekBounds,
@@ -42,14 +43,36 @@ describe("cubicBezier", () => {
 
 describe("tabBounds", () => {
 	it("fills the window right of the left edge, inset on the other sides, and under the top bar", () => {
-		expect(tabBounds(1000, 600, 260, 42)).toEqual({ x: 260, y: 42, width: 732, height: 550 })
+		expect(tabBounds(1000, 600, 260, 42, "Left")).toEqual({ x: 260, y: 42, width: 732, height: 550 })
 	})
 
+	it("reserves the right edge when docked and leaves the same page on either side when hidden", () => {
+		expect(tabBounds(1000, 600, 260, 42, "Right")).toEqual({ x: 8, y: 42, width: 732, height: 550 })
+		expect(tabBounds(1000, 600, 8, 42, "Right")).toEqual(tabBounds(1000, 600, 8, 42, "Left"))
+	})
 	it("starts at the inset with no top bar", () => {
-		expect(tabBounds(1000, 600, 260, 8)).toEqual({ x: 260, y: 8, width: 732, height: 584 })
+		expect(tabBounds(1000, 600, 260, 8, "Left")).toEqual({ x: 260, y: 8, width: 732, height: 584 })
 	})
 })
 
+describe("floatingBounds", () => {
+	const left = { sidebarSide: "Left", sidebarWidth: 260, addressBar: "Sidebar" } as const
+	const right = { ...left, sidebarSide: "Right" } as const
+	it("leaves a separate toolbar reachable", () => {
+		expect(floatingBounds(1000, 600, { ...right, addressBar: "Unified" }, 260)).toEqual({
+			x: 740,
+			y: 42,
+			width: 260,
+			height: 558,
+		})
+	})
+	it("exposes only the inset at rest and slides in from the configured edge", () => {
+		expect(floatingBounds(1000, 600, left, 8)).toEqual({ x: -252, y: 0, width: 260, height: 600 })
+		expect(floatingBounds(1000, 600, right, 8).x).toBe(992)
+		expect(floatingBounds(1000, 600, left, 260).x).toBe(0)
+		expect(floatingBounds(1000, 600, right, 260).x).toBe(740)
+	})
+})
 describe("findBounds", () => {
 	it("hangs the bar 12px in from the tab's top right, with room for its shadow around it", () => {
 		const tab = { x: 260, y: 8, width: 732, height: 584 }
@@ -117,21 +140,21 @@ describe("littleArcGrowth", () => {
 	const to = { x: 0, y: 40, width: 1400, height: 900 }
 
 	it("starts as the Little Arc is, its page under the toolbar", () => {
-		expect(littleArcGrowth(from, to, 40, 260, 42, 0)).toEqual({
+		expect(littleArcGrowth(from, to, 40, 260, 42, "Left", 0)).toEqual({
 			window: from,
 			page: littleArcPageBounds(960, 700, 40),
 		})
 	})
 
 	it("ends over the main window, its page where the tab will be", () => {
-		expect(littleArcGrowth(from, to, 40, 260, 42, 1)).toEqual({
+		expect(littleArcGrowth(from, to, 40, 260, 42, "Left", 1)).toEqual({
 			window: to,
-			page: tabBounds(1400, 900, 260, 42),
+			page: tabBounds(1400, 900, 260, 42, "Left"),
 		})
 	})
 
 	it("is in whole points part way", () => {
-		const { window, page } = littleArcGrowth(from, to, 40, 260, 42, 0.5)
+		const { window, page } = littleArcGrowth(from, to, 40, 260, 42, "Left", 0.5)
 		expect(window).toEqual({ x: 200, y: 120, width: 1180, height: 800 })
 		expect(page).toEqual({ x: 134, y: 41, width: 1038, height: 751 })
 	})
@@ -139,7 +162,7 @@ describe("littleArcGrowth", () => {
 
 describe("splitBounds", () => {
 	it("lays the panes side by side across the page, a gap between each", () => {
-		const area = tabBounds(1000, 600, 260, 42)
+		const area = tabBounds(1000, 600, 260, 42, "Left")
 		expect(splitBounds(area, [0.5, 0.5])).toEqual([
 			{ x: 260, y: 42, width: 362, height: 550 },
 			{ x: 630, y: 42, width: 362, height: 550 },

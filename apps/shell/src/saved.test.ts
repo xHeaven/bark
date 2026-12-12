@@ -25,6 +25,9 @@ describe("savedLayout", () => {
 		const first = {
 			sidebarWidth: SIDEBAR_WIDTH,
 			sidebarVisible: true,
+			sidebarSide: "Left",
+			sidebarAutoHide: false,
+			sidebarDelay: 150,
 			addressBar: defaultAddressBar(process.platform),
 			windowOpacity: 1,
 			confirmQuit: true,
@@ -41,6 +44,9 @@ describe("savedLayout", () => {
 		const layout = {
 			sidebarWidth: SIDEBAR_WIDTH + 20,
 			sidebarVisible: false,
+			sidebarSide: "Right",
+			sidebarAutoHide: true,
+			sidebarDelay: 0,
 			addressBar: "Sidebar",
 			windowOpacity: 0.7,
 			confirmQuit: false,
@@ -55,6 +61,19 @@ describe("savedLayout", () => {
 
 	it("puts the address bar on top of the page for a layout saved before there was a choice", () => {
 		expect(savedLayout.read('{"sidebarWidth":300,"sidebarVisible":true}').addressBar).toBe("TopBar")
+	})
+
+	it("keeps an older layout and only reveals on hover when opted in", () => {
+		const old = savedLayout.read('{"sidebarWidth":300,"sidebarVisible":false}')
+		expect(old).toMatchObject({
+			sidebarWidth: 300,
+			sidebarVisible: false,
+			sidebarSide: "Left",
+			sidebarAutoHide: false,
+			sidebarDelay: 150,
+		})
+		expect(savedLayout.read(savedLayout.write({ ...old, sidebarDelay: 750 })).sidebarDelay).toBe(500)
+		expect(savedLayout.read(savedLayout.write({ ...old, sidebarDelay: -1 })).sidebarDelay).toBe(0)
 	})
 
 	it("brings a width that is out of range back into it", () => {

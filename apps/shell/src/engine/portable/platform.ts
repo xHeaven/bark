@@ -227,7 +227,7 @@ export const portablePlatform = (transport: Transport, root: string) =>
 						isMinimized: () => false,
 						isFullScreen: () => full,
 						setFullScreen: (value) => transport.send({ op: "fullscreen", id, value }),
-						setButtonsVisible: (value) => transport.send({ op: "buttons", id, value }),
+						setWindowButtons: (value) => transport.send({ op: "buttons", id, value }),
 						setTranslucent: () => {},
 						translucency: () => "Unsupported",
 						minimize: () => transport.send({ op: "minimize", id }),

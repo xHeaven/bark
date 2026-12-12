@@ -11,7 +11,7 @@ import { BoostChange, BoostId } from "./boost.ts"
 import { DownloadId } from "./downloads.ts"
 import { LittleArcId, LittleArcNavigation } from "./links.ts"
 import { FolderId } from "./folders.ts"
-import { AddressBarPlace } from "./sidebar.ts"
+import { AddressBarPlace, SidebarSide } from "./sidebar.ts"
 import { MOD_STATE_LIMIT } from "./mod-state.ts"
 import { ModManifest, ModSurface } from "./mod.ts"
 import { LiveFolderId } from "./live-folders.ts"
@@ -158,6 +158,10 @@ export const ShellCommand = Schema.TaggedUnion({
 	/** The sidebar's edge moved to `width`; the shell clamps it. */
 	ResizeSidebar: { width: Schema.Int },
 	EndSidebarResize: {},
+	SetSidebarSide: { side: SidebarSide },
+	SetSidebarAutoHide: { enabled: Schema.Boolean },
+	SetSidebarDelay: { ms: Schema.Int },
+	HoverSidebar: { inside: Schema.Boolean },
 	/** Makes the profile the active one: the sidebar swiped or its dot was clicked. */
 	SelectProfile: { id: ProfileId },
 	/** Opens the profile's native menu (icon, colour, delete) at `x`, `y`, where it was right-clicked. */

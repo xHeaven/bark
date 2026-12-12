@@ -224,6 +224,9 @@ export {
 } from "./site.ts"
 export {
 	clampSidebarWidth,
+	SidebarSide,
+	SIDEBAR_MAX_DELAY,
+	clampSidebarDelay,
 	CONTENT_INSET,
 	TOP_BAR_HEIGHT,
 	UNIFIED_BAR_HEIGHT,

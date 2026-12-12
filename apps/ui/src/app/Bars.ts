@@ -21,19 +21,23 @@ const IconButton = (h: H, glyph: Parameters<typeof Icon>[1], label: string, mess
 		.children(Icon(h, glyph))
 
 /**
- * The window's close, minimize and zoom, drawn where the system's sit, for full screen: there macOS only
- * shows its own with the menu bar. Minimize is disabled, as the system's is in full screen.
+ * The window's close, minimize and zoom, drawn when the floating sidebar or full screen hides the system controls.
+ * Minimize is disabled in full screen.
  */
-export const WindowButtons = (h: H) =>
+export const WindowButtons = (h: H, fullScreen: boolean) =>
 	h.div.class("traffic-lights", "window-buttons").children(
 		h.button
 			.class("window-button", "close")
 			.attr("aria-label", "Close")
 			.on("click", AppMessage.ClickedWindowButton({ button: "Close" })),
-		h.button.class("window-button", "minimize").attr("aria-label", "Minimize").disabled(true),
+		h.button
+			.class("window-button", "minimize")
+			.attr("aria-label", "Minimize")
+			.disabled(fullScreen)
+			.on("click", AppMessage.ClickedWindowButton({ button: "Minimize" })),
 		h.button
 			.class("window-button", "zoom")
-			.attr("aria-label", "Exit Full Screen")
+			.attr("aria-label", fullScreen ? "Exit Full Screen" : "Zoom")
 			.on("click", AppMessage.ClickedWindowButton({ button: "Zoom" })),
 	)
 
@@ -211,7 +215,7 @@ const PinnedExtensions = (h: H, browser: BrowserState) => [
 								ephemeral: browser.profiles.some(
 									(p) => p.id === browser.activeProfileId && p.private,
 								),
-								sidebar: browser.addressBar === "Sidebar",
+								sidebar: browser.addressBar === "Sidebar" && browser.sidebarSide === "Left",
 								toolbar: true,
 							}),
 						)

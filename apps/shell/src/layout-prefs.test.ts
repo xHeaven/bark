@@ -4,6 +4,9 @@ import { changedLayout, keptSearchEngine, type LayoutPrefs } from "./layout-pref
 const prefs: LayoutPrefs = {
 	sidebarWidth: 260,
 	sidebarVisible: true,
+	sidebarSide: "Left",
+	sidebarAutoHide: false,
+	sidebarDelay: 150,
 	addressBar: "Sidebar",
 	windowOpacity: 1,
 	confirmQuit: true,
@@ -19,7 +22,15 @@ describe("changedLayout", () => {
 
 	it("gives nothing for a patch that changes nothing", () => {
 		expect(changedLayout(prefs, {})).toBeUndefined()
-		expect(changedLayout(prefs, { sidebarVisible: true, appIcon: "Default" })).toBeUndefined()
+		expect(
+			changedLayout(prefs, {
+				sidebarVisible: true,
+				sidebarSide: "Left",
+				sidebarAutoHide: false,
+				sidebarDelay: 150,
+				appIcon: "Default",
+			}),
+		).toBeUndefined()
 	})
 
 	it("compares search engines by where they search, not by identity", () => {

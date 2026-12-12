@@ -369,7 +369,8 @@ export interface HostWindow {
 	readonly isMinimized: () => boolean
 	readonly isFullScreen: () => boolean
 	readonly setFullScreen: (fullScreen: boolean) => void
-	readonly setButtonsVisible: (visible: boolean) => void
+	/** Places the system controls above the sidebar or the top bar. */
+	readonly setWindowButtons: (visible: boolean, offsetX: number) => void
 	/** Lets the desktop show through the window's clear parts, or not, where that can change while it is open. */
 	readonly setTranslucent: (translucent: boolean) => void
 	/** Whether the window shows the desktop through its clear parts now, after a restart, or never. */

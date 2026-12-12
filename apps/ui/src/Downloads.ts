@@ -326,7 +326,12 @@ const DownloadsNoDeps = DownloadsDef.make({
 		const peek = !open.expanded
 		const shown = Math.min(PEEK_COUNT, browser.downloads.length)
 		return h.div
-			.class("dl-layer", open.expanded && "expanded", leaving && "leaving")
+			.class(
+				"dl-layer",
+				browser.sidebarSide === "Right" && "sidebar-right",
+				open.expanded && "expanded",
+				leaving && "leaving",
+			)
 			.style({
 				...themeStyle(shownTheme(browser).backdrop),
 				// The peek is as wide as the sidebar it lies over.

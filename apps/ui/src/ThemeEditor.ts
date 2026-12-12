@@ -615,10 +615,15 @@ const ThemeEditorNoDeps = ThemeEditorDef.make({
 		if (browser === null) return h.div.class("te-layer")
 		const { backdrop } = shownTheme(browser)
 		return h.div
-			.class("te-layer", "shown", leaving && "leaving")
+			.class(
+				"te-layer",
+				"shown",
+				browser.sidebarSide === "Right" && "sidebar-right",
+				leaving && "leaving",
+			)
 			.style({
 				...themeStyle(backdrop),
-				"--page-left": `${browser.sidebarVisible ? browser.sidebarWidth : CONTENT_INSET}px`,
+				"--page-side": `${browser.sidebarVisible || browser.sidebarFloating ? browser.sidebarWidth : CONTENT_INSET}px`,
 				"--page-inset": `${CONTENT_INSET}px`,
 				"--page-top": `${pageTopOf(browser.addressBar)}px`,
 			})

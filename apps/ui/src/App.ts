@@ -6,7 +6,7 @@
  * media player while a tab off screen plays, and the bottom bar with the profiles. Each profile's tabs are
  * a pane of their own, side by side, and a two-finger swipe slides between them as Arc's spaces do
  * (`SwipeProfiles`). The address and New Tab open the command palette (`Palette.ts`) rather than taking
- * text here. The active tab is not drawn here: the shell lays its view over the space right of the sidebar.
+ * text here. The active tab is not drawn here: the shell lays its view beside the docked sidebar.
  * A split's panes are the shell's too; drawn here are only what shows between them, the dividers that
  * resize them and the ring round the focused one (`PagePanes`), and its one row in the sidebar.
  *
@@ -476,7 +476,10 @@ const Sidebar = (h: H, model: AppModel) => {
 			.class("sidebar", dragging && "dragging")
 			.onMount(SelectAtOnce({}))
 			// Hidden, it slides away but stays in the page, out of reach of the pointer and the keyboard.
-			.prop("inert", browser?.sidebarVisible === false)
+			.prop(
+				"inert",
+				browser?.sidebarVisible === false && !(h.props.floating && browser.sidebarFloating),
+			)
 			.children(
 				// Room for the traffic lights, or the sidebar's own in full screen, where macOS hides them, and
 				// off macOS, where the system's would sit over the page's top right; with
@@ -485,10 +488,13 @@ const Sidebar = (h: H, model: AppModel) => {
 				// buttons hidden there is nothing here but navigation, and with the address on top the row is
 				// not drawn at all (`.app.no-window-buttons`), so the tabs move up.
 				!unified &&
+					(!h.props.floating || addressInSidebar) &&
 					h.div.class("titlebar").children(
 						Match.value(browser?.windowButtons ?? "System").pipe(
-							Match.when("System", () => h.div.class("traffic-lights")),
-							Match.when("FullScreen", () => WindowButtons(h)),
+							Match.when("System", () =>
+								h.props.floating ? WindowButtons(h, false) : h.div.class("traffic-lights"),
+							),
+							Match.when("FullScreen", () => WindowButtons(h, true)),
 							Match.when("Windows", () => CaptionButtons(h)),
 							Match.when("Hidden", () => null),
 							Match.exhaustive,
@@ -658,7 +664,8 @@ const AppNoDeps = AppDef.make({
 					? evolved.viewTransition(["tabs"])
 					: evolved
 			// A tab chosen to rename (Rename Tab…, or a double-click): its name is selected, to type over.
-			const nextTab = state.renamingTab
+			const ownsSidebar = $.props.floating === (state.sidebarAutoHide && !state.sidebarVisible)
+			const nextTab = ownsSidebar ? state.renamingTab : null
 			const changed =
 				nextTab === null
 					? $.model.renamingTab === null && $.model.renamedTab === null
@@ -670,7 +677,7 @@ const AppNoDeps = AppDef.make({
 								.evolve({ renamingTab: nextTab, tabName: null, renamedTab: null })
 								.run(HtmlCommand.focus(TabNameInput, silent))
 								.run(HtmlCommand.select(TabNameInput, silent))
-			const next = state.renamingFolder
+			const next = ownsSidebar ? state.renamingFolder : null
 			if (next === null)
 				return $.model.renaming === null && $.model.renamed === null
 					? changed
@@ -753,6 +760,7 @@ const AppNoDeps = AppDef.make({
 			$.run(send(ShellCommand.cases.ShowProfileMenu.make({ id, x: Math.round(x), y: Math.round(y) }))),
 		SwipedToProfile: ($, { id }) => $.run(send(ShellCommand.cases.SelectProfile.make({ id }))),
 		ClickedClearToday: ($) => $.run(runAction("ClearToday")),
+		HoveredSidebar: ($, { inside }) => $.run(send(ShellCommand.cases.HoverSidebar.make({ inside }))),
 		ClickedToggleSidebar: ($) => $.run(runAction("ToggleSidebar")),
 		PressedSidebarEdge: ($) =>
 			$.model.browser === null
@@ -763,7 +771,7 @@ const AppNoDeps = AppDef.make({
 		DraggedSidebarEdge: ($, { dx }) => {
 			const from = $.model.resizeFrom
 			if (from === null) return $.model
-			const width = clampSidebarWidth(from + dx)
+			const width = clampSidebarWidth(from + ($.model.browser?.sidebarSide === "Right" ? -dx : dx))
 			return width === $.model.browser?.sidebarWidth
 				? $.model
 				: $.run(send(ShellCommand.cases.ResizeSidebar.make({ width })))
@@ -891,11 +899,17 @@ const AppNoDeps = AppDef.make({
 	],
 	view: (h, model) => {
 		const { backdrop } = shownTheme(model.browser)
-		return h.div
+		const { floating } = h.props
+		const armed = model.browser?.sidebarAutoHide && !model.browser.sidebarVisible
+		const right = model.browser?.sidebarSide === "Right"
+		const root = h.div
 			.class(
 				"app",
 				backdrop.scheme === "Dark" ? "theme-dark" : "theme-light",
-				model.browser?.sidebarVisible === false && "sidebar-hidden",
+				!floating && model.browser?.sidebarVisible === false && "sidebar-hidden",
+				right && "sidebar-right",
+				floating && "sidebar-panel",
+				floating && model.browser?.sidebarFloating && "revealed",
 				model.browser !== null && model.browser.windowButtons !== "System" && "own-buttons",
 				model.browser?.windowButtons === "Hidden" && "no-window-buttons",
 				model.browser?.addressBar === "Sidebar" && "address-in-sidebar",
@@ -908,25 +922,30 @@ const AppNoDeps = AppDef.make({
 				"--veil": String(windowVeil(backdrop.scheme, shownWindowOpacity(model.browser))),
 				"--sidebar-width": `${model.browser?.sidebarWidth ?? SIDEBAR_WIDTH}px`,
 			})
-			.children(
-				Backdrops(h, model.browser),
-				model.browser?.addressBar === "TopBar" && TopBar(h, model),
-				model.browser?.addressBar === "Unified" && UnifiedBar(h, model),
-				Sidebar(h, model),
-				h.div
-					.class("sidebar-edge")
-					.attr("aria-hidden", "true")
-					.on("dblclick", AppMessage.DoubleClickedSidebarEdge())
-					.onMount(TrackSidebarEdge()),
-				h.main
-					.class("content")
-					.children(
-						model.browser !== null && PagePanes(h, model.browser),
-						model.browser !== null &&
-							activeTab(model.browser) === undefined &&
-							EmptyPage(h, model.browser),
-					),
-			)
+		if (floating)
+			return root
+				.on("mouseenter", AppMessage.HoveredSidebar({ inside: true }))
+				.on("mouseleave", AppMessage.HoveredSidebar({ inside: false }))
+				.children(armed && [Backdrops(h, model.browser), Sidebar(h, model)])
+		return root.children(
+			Backdrops(h, model.browser, armed),
+			model.browser?.addressBar === "TopBar" && TopBar(h, model),
+			model.browser?.addressBar === "Unified" && UnifiedBar(h, model),
+			!armed && Sidebar(h, model),
+			h.div
+				.class("sidebar-edge")
+				.attr("aria-hidden", "true")
+				.on("dblclick", AppMessage.DoubleClickedSidebarEdge())
+				.onMount(TrackSidebarEdge()),
+			h.main
+				.class("content")
+				.children(
+					model.browser !== null && PagePanes(h, model.browser),
+					model.browser !== null &&
+						activeTab(model.browser) === undefined &&
+						EmptyPage(h, model.browser),
+				),
+		)
 	},
 })
 

@@ -52,6 +52,7 @@ export const AppMessage = UiSchema.TaggedEnum({
 	SwipedToProfile: { id: ProfileId },
 	ClickedClearToday: {},
 	ClickedToggleSidebar: {},
+	HoveredSidebar: { inside: Schema.Boolean },
 	PressedSidebarEdge: {},
 	DraggedSidebarEdge: { dx: Schema.Finite },
 	ReleasedSidebarEdge: {},
@@ -179,7 +180,12 @@ export const AppModel = Schema.Struct({
 
 export type AppModel = typeof AppModel.Type
 
-export const AppDef = Html.component({ name: "App", model: AppModel, message: AppMessage })
+export const AppDef = Html.component({
+	name: "App",
+	props: Schema.Struct({ floating: Schema.Boolean }),
+	model: AppModel,
+	message: AppMessage,
+})
 
 export type H = Component.Helper<typeof AppDef>
 

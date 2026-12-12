@@ -9,6 +9,8 @@ import {
 	AddressBarPlace,
 	AppIcon,
 	clampSidebarWidth,
+	clampSidebarDelay,
+	SidebarSide,
 	clampWindowOpacity,
 	DEFAULT_SEARCH_ENGINE,
 	HistoryEntry,
@@ -24,10 +26,16 @@ import { listOf, wholly } from "./recovery.ts"
 import { MAX_CLOSED_TABS, SavedClosedTab, SavedTabs, SavedTabsEntry } from "./tabs.ts"
 import { NO_SAVED_THEMES, normalize, SavedThemes } from "./themes.ts"
 
+const DEFAULT_SIDEBAR_SIDE: SidebarSide = "Left"
+const DEFAULT_SIDEBAR_DELAY = 150
+
 const LayoutJson = Schema.fromJsonString(
 	Schema.Struct({
 		sidebarWidth: Schema.Int,
 		sidebarVisible: Schema.Boolean,
+		sidebarSide: Schema.optionalKey(SidebarSide),
+		sidebarAutoHide: Schema.optionalKey(Schema.Boolean),
+		sidebarDelay: Schema.optionalKey(Schema.Int),
 		/** Missing from a layout saved before there was a choice. */
 		addressBar: Schema.optionalKey(AddressBarPlace),
 		/** Missing from a layout saved before the window could be made see-through: solid. */
@@ -77,6 +85,9 @@ export const savedLayout = {
 			onNone: () => ({
 				sidebarWidth: SIDEBAR_WIDTH,
 				sidebarVisible: true,
+				sidebarSide: DEFAULT_SIDEBAR_SIDE,
+				sidebarAutoHide: false,
+				sidebarDelay: DEFAULT_SIDEBAR_DELAY,
 				addressBar: defaultAddressBar(process.platform),
 				windowOpacity: 1,
 				confirmQuit: true,
@@ -87,6 +98,9 @@ export const savedLayout = {
 			onSome: (layout) => ({
 				...layout,
 				sidebarWidth: clampSidebarWidth(layout.sidebarWidth),
+				sidebarSide: layout.sidebarSide ?? DEFAULT_SIDEBAR_SIDE,
+				sidebarAutoHide: layout.sidebarAutoHide ?? false,
+				sidebarDelay: clampSidebarDelay(layout.sidebarDelay ?? DEFAULT_SIDEBAR_DELAY),
 				addressBar: layout.addressBar ?? ADDRESS_BAR_BEFORE_CHOICE,
 				windowOpacity: clampWindowOpacity(layout.windowOpacity ?? 1),
 				confirmQuit: layout.confirmQuit ?? true,

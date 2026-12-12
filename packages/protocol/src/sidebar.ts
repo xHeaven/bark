@@ -1,7 +1,13 @@
 /** The sidebar's measures, which the shell lays the active tab out by and the UI draws the sidebar by. */
 import { Match, Schema } from "effect"
 
-/** The sidebar's width in CSS pixels until the user resizes it: the active tab sits to its right. */
+export const SidebarSide = Schema.Literals(["Left", "Right"])
+export type SidebarSide = typeof SidebarSide.Type
+
+export const SIDEBAR_MAX_DELAY = 500
+export const clampSidebarDelay = (ms: number) => Math.round(Math.max(0, Math.min(ms, SIDEBAR_MAX_DELAY)))
+
+/** The sidebar's width in CSS pixels until the user resizes it: the active tab sits beside it. */
 export const SIDEBAR_WIDTH = 260
 export const SIDEBAR_MIN_WIDTH = 200
 export const SIDEBAR_MAX_WIDTH = 440

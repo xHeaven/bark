@@ -1,4 +1,13 @@
-import { CONTENT_INSET, PEEK_HEADER_HEIGHT, paneSpans, SPLIT_GAP, type WindowButtons } from "@bark/protocol"
+import {
+	CONTENT_INSET,
+	PEEK_HEADER_HEIGHT,
+	paneSpans,
+	pageTopOf,
+	SPLIT_GAP,
+	type SidebarSide,
+	type WindowButtons,
+} from "@bark/protocol"
+import type { LayoutPrefs } from "./layout-prefs.ts"
 
 /**
  * Who draws the window's buttons (`BrowserState.windowButtons`). Where the UI draws its own (`drawn`: off
@@ -22,17 +31,43 @@ export interface Bounds {
 }
 
 /**
- * Where the active tab sits in a window of this content size when its left edge is at `left`: the
+ * Where the active tab sits in the window. The space on the configured side is the
  * sidebar's width when it shows, the inset when it is hidden, and in between while it animates. Its top
  * is at `top`, under the top bar when there is one (`pageTopOf`).
  */
-export const tabBounds = (width: number, height: number, left: number, top: number): Bounds => {
-	const x = Math.round(left)
+export const tabBounds = (
+	width: number,
+	height: number,
+	space: number,
+	top: number,
+	side: SidebarSide,
+): Bounds => {
+	const inset = Math.round(space)
 	return {
-		x,
+		x: side === "Left" ? inset : CONTENT_INSET,
 		y: top,
-		width: Math.max(0, width - x - CONTENT_INSET),
+		width: Math.max(0, width - inset - CONTENT_INSET),
 		height: Math.max(0, height - top - CONTENT_INSET),
+	}
+}
+
+/** At rest only the window inset takes the pointer. Revealing the panel never changes tabBounds. */
+export const floatingBounds = (
+	width: number,
+	height: number,
+	layout: Pick<LayoutPrefs, "sidebarSide" | "sidebarWidth" | "addressBar">,
+	exposed: number,
+): Bounds => {
+	// Leave navigation and the window controls reachable when they live above the page.
+	const y = layout.addressBar === "Sidebar" ? 0 : pageTopOf(layout.addressBar)
+	return {
+		x:
+			layout.sidebarSide === "Left"
+				? Math.round(exposed) - layout.sidebarWidth
+				: width - Math.round(exposed),
+		y,
+		width: layout.sidebarWidth,
+		height: Math.max(0, height - y),
 	}
 }
 
@@ -154,21 +189,22 @@ const lerpBounds = (from: Bounds, to: Bounds, t: number): Bounds => ({
 /**
  * A Little Arc part way (`t`, eased, from 0 to 1) through growing into the main window, as Arc's does on
  * Open in Bark: its content on screen goes from `from` to the main window's, `to`, and its page from its
- * place under the toolbar to the active tab's place there (left edge at `left`, top at `top`). At 1 the page is the
+ * place under the toolbar to the active tab's place there (room for the sidebar on `side`, top at `top`). At 1 the page is the
  * size and in the place it has as a tab, so moving it into the main window needs no new layout.
  */
 export const littleArcGrowth = (
 	from: Bounds,
 	to: Bounds,
 	toolbar: number,
-	left: number,
+	space: number,
 	top: number,
+	side: SidebarSide,
 	t: number,
 ): { readonly window: Bounds; readonly page: Bounds } => ({
 	window: lerpBounds(from, to, t),
 	page: lerpBounds(
 		littleArcPageBounds(from.width, from.height, toolbar),
-		tabBounds(to.width, to.height, left, top),
+		tabBounds(to.width, to.height, space, top, side),
 		t,
 	),
 })
